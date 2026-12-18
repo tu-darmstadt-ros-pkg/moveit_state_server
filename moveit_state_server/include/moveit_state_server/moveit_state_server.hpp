@@ -1,11 +1,14 @@
 #ifndef MOVEIT_STATE_SERVER__MOVEIT_STATE_SERVER_HPP_
 #define MOVEIT_STATE_SERVER__MOVEIT_STATE_SERVER_HPP_
 
+#include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include <action_msgs/srv/cancel_goal.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
@@ -63,8 +66,10 @@ private:
   // bool switchController(bool to_tcp);
   void storeCurrentJointStates( const std::string &name );
   void storeCurrentPose( const std::string &name );
-  bool goToStoredJointState( const std::string &name );
-  bool goToStoredEndeffectorPosition( const std::string &name );
+  bool setStoredTarget( const GoToStateAction::Goal &goal );
+  std::string goToStoredTarget( const GoToStateAction::Goal &goal,
+                                const std::function<bool()> &is_canceled );
+  void cancelArmTrajectory();
   void resetJointStateStorage();
 
   /* -------- parameter callback -------- */
@@ -74,6 +79,9 @@ private:
   /* -------- members -------- */
   // MoveIt
   std::shared_ptr<moveit::planning_interface::MoveGroupInterface> move_group_;
+  // MoveGroupInterface::move() cannot be canceled while it plans
+  rclcpp_action::Client<moveit_msgs::action::MoveGroup>::SharedPtr move_client_;
+  rclcpp::Client<action_msgs::srv::CancelGoal>::SharedPtr trajectory_cancel_client_;
   std::vector<std::string> joint_names_;
   std::string end_effector_;
   std::string planning_group_{ "arm_group" };
@@ -83,6 +91,8 @@ private:
   rclcpp::Service<moveit_state_server_msgs::srv::RetrievePose>::SharedPtr retrieve_pose_service_;
   using ActionServer = rclcpp_action::Server<GoToStateAction>;
   ActionServer::SharedPtr action_server_;
+  // Set from the acceptance of a goal to its end, since all goals share move_group_
+  std::atomic<bool> goal_active_{ false };
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_sub_;
   std::shared_ptr<controller_orchestrator::ControllerOrchestrator> controller_orchestrator_;
   // TF + joint state cache

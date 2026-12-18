@@ -7,7 +7,10 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(action_msgs REQUIRED)
 find_package(moveit_core REQUIRED)
+find_package(moveit_msgs REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_state_server_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
@@ -31,7 +34,10 @@ target_link_libraries(moveit_state_server joint_state_storage_objs)
 target_link_libraries(
   moveit_state_server
   rclcpp::rclcpp
+  rclcpp_action::rclcpp_action
+  action_msgs::action_msgs
   moveit_core::moveit_core
+  moveit_msgs::moveit_msgs
   moveit_ros_planning_interface::moveit_ros_planning_interface
   moveit_state_server_msgs::moveit_state_server_msgs
   geometry_msgs::geometry_msgs
@@ -60,7 +66,8 @@ if(BUILD_TESTING)
                   src/goal_execution.cpp)
   target_link_libraries(
     goal_execution_test controller_orchestrator::controller_orchestrator
-    moveit_state_server_msgs::moveit_state_server_msgs)
+    moveit_msgs::moveit_msgs moveit_state_server_msgs::moveit_state_server_msgs
+    rclcpp_action::rclcpp_action)
 
 endif()
 

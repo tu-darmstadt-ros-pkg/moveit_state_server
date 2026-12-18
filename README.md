@@ -80,6 +80,9 @@ Before a goal moves the arm, the server activates `arm_trajectory_controller`, a
 `["gripper_servo_joint"]`) is part of the motion. Otherwise the gripper controller is left alone, so
 a grasp is kept. A failed switch aborts the goal with the controller manager's reason.
 
+A goal can be canceled at any time, also during the switch and while MoveIt plans. The server runs one
+goal at a time and rejects others until it ended.
+
 ### Requirements
 
 The switch goes through `hector_controller_orchestrator`, which works with `hector_controller_manager`
